@@ -142,19 +142,19 @@ struct ContentView: View {
 
     /// Row 1: today's date + window buttons.  Row 2: the full-width To-do | Notes switch.
     private var header: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 2) {
             topBar
             tabSwitcher
         }
         .padding(.horizontal, 10)
-        .padding(.top, 7)
+        .padding(.top, 2)
         .padding(.bottom, 8)
         .contentShape(Rectangle())
         .gesture(windowDrag)
     }
 
     private var topBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 2) {
             // Today's date — longest form that fits:
             // "Thursday, Nov 19, 2026" → "Thu, Nov 19, 2026" → "Thu, Nov 19" → "Thu".
             ViewThatFits(in: .horizontal) {
@@ -169,7 +169,7 @@ struct ContentView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .rotationEffect(.degrees(store.alwaysOnTop ? 0 : 45))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(HeaderIconButtonStyle())
             .foregroundStyle(store.alwaysOnTop ? Color.primary : Color.secondary)
             .help(store.alwaysOnTop ? "Pinned on top — click to let other windows cover it"
                                     : "Not pinned — click to keep it above other windows")
@@ -177,7 +177,7 @@ struct ContentView: View {
             Button(action: onHide) {
                 Image(systemName: "minus").font(.system(size: 11, weight: .bold))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(HeaderIconButtonStyle())
             .foregroundStyle(.secondary)
             .help("Hide (⌃⌥T to bring back)")
         }
@@ -239,7 +239,7 @@ struct ContentView: View {
     }
 
     private var windowDrag: some Gesture {
-        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+        DragGesture(minimumDistance: 3, coordinateSpace: .global)   // a shaky click is still a click
             .onChanged { _ in
                 guard let w = window() else { return }
                 let mouse = NSEvent.mouseLocation
@@ -426,6 +426,25 @@ struct ContentView: View {
 }
 
 // MARK: - Small pieces
+
+/// Header icon buttons: a 24-point round target that lights up under the pointer,
+/// instead of only the thin glyph being clickable.
+struct HeaderIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Target(configuration: configuration) }
+
+    private struct Target: View {
+        let configuration: ButtonStyleConfiguration
+        @ViewState private var hovering = false
+        var body: some View {
+            configuration.label
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(Color.primary.opacity(
+                    configuration.isPressed ? 0.16 : hovering ? 0.08 : 0)))
+                .contentShape(Circle())
+                .onHover { hovering = $0 }
+        }
+    }
+}
 
 /// "🔔 Tomorrow 5:00 PM" preview shown while typing, before the text is saved.
 struct DueHint: View {
