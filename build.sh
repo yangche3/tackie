@@ -20,6 +20,7 @@ echo "Built: $APP"
 case "${1:-}" in
     install)
         pkill -x Tackie 2>/dev/null || true
+        while pgrep -x Tackie >/dev/null; do sleep 0.1; done   # let it finish quitting first
         rm -rf "/Applications/Tackie.app"
         cp -R "$APP" /Applications/
         echo "Installed to /Applications/Tackie.app"

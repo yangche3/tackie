@@ -220,6 +220,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(loginItem)
         menu.addItem(.separator())
 
+        let restart = NSMenuItem(title: "Restart Tackie", action: #selector(restartApp), keyEquivalent: "")
+        restart.target = self
+        menu.addItem(restart)
         let quit = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
         statusItem.menu = menu
@@ -229,6 +232,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         onTopItem.state = store.alwaysOnTop ? .on : .off
         alertsItem.state = store.alertsEnabled ? .on : .off
+    }
+
+    /// Quits (saving everything) and opens Tackie again once this copy has fully exited,
+    /// so the new one can claim the ⌃⌥T / ⌃⌥N shortcuts.
+    @objc private func restartApp() {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = ["-c", "while kill -0 \(pid) 2>/dev/null; do sleep 0.1; done; open \"$0\"",
+                              Bundle.main.bundlePath]
+        do {
+            try relaunch.run()
+            NSApp.terminate(nil)
+        } catch {
+            NSLog("Tackie: couldn't restart: \(error)")
+        }
     }
 
     @objc private func toggleAlerts() { store.alertsEnabled.toggle() }
