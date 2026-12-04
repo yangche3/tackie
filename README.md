@@ -21,7 +21,7 @@ The built-in Reminders and Notes apps are great, but they're full windows you ha
 - **Floats where you can see it.** It stays above other windows on every desktop, including over full-screen apps. Unpin it any time so it behaves like a normal window.
 - **To-dos, typed in place.** Click the empty row and type; Return adds the item and starts the next one.
 - **Reminders from plain text.** Write "call mom at 5pm" or "pay rent tomorrow 9am" and the reminder is set for you. When it's due, a card pops up with **Done**, **Snooze** and **Tomorrow** buttons.
-- **Quick notes.** Press **⌃⌥N** from any app and start typing. Notes save as you type.
+- **Quick notes.** Press **⌃⌥N** from any app and start typing. Type "- " or "1. " to start a list. Notes save as you type.
 - **Clickable links.** Web addresses and email addresses in to-dos and notes open with a click.
 - **Share anywhere.** Send a note with AirDrop, Mail or Messages, copy it, or save it as a Markdown file.
 - **Make it yours.** Sticky colors or see-through glass, opacity, text size, and fonts, including handwriting styles.
