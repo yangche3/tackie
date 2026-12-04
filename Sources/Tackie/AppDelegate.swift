@@ -33,6 +33,7 @@ final class FloatingPanel: NSPanel {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let store = Store.shared
     private var panel: FloatingPanel!
+    private var iconPanel: IconPanel!
     private var alertPanel: FloatingPanel!
     private var alertHost: NSView?
     private var reminderTimer: Timer?
@@ -46,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupPanel()
+        setupIconPanel()
         setupStatusItem()
         setupEditMenu()
 
@@ -98,10 +100,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     panel.orderOut(nil)
                     panel.orderFrontRegardless()
                 }
+                // The collapsed icon always floats above windows, but follows the same desktop rules.
+                guard let icon = self?.iconPanel else { return }
+                icon.collectionBehavior = panel.collectionBehavior
+                if icon.isVisible { icon.orderOut(nil); icon.orderFrontRegardless() }
             }
             .store(in: &cancellables)
 
-        showPanel()
+        // Come back the way you left it: as the note, or collapsed to the icon.
+        if UserDefaults.standard.bool(forKey: Self.collapsedKey) { collapse() } else { showPanel() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -167,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let root = ContentView(
             store: store,
             window: { [weak self] in self?.panel },
-            onHide: { [weak self] in self?.hidePanel() })
+            onHide: { [weak self] in self?.collapse() })
         let host = NSHostingView(rootView: root)
         host.sizingOptions = []          // let the user size the window, not SwiftUI
         panel.contentView = host
@@ -180,7 +187,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.setFrameAutosaveName(autosave)
     }
 
+    private static let collapsedKey = "collapsed"
+
+    private func setupIconPanel() {
+        iconPanel = IconPanel(store: store)
+        iconPanel.hitView.onClick = { [weak self] in self?.showPanel() }
+
+        let menu = NSMenu()
+        let open = NSMenuItem(title: "Open Tackie", action: #selector(toggleAction), keyEquivalent: "")
+        let note = NSMenuItem(title: "New Quick Note", action: #selector(quickNoteAction), keyEquivalent: "")
+        let hide = NSMenuItem(title: "Hide Icon (⌃⌥T brings Tackie back)", action: #selector(hideAction), keyEquivalent: "")
+        for item in [open, note, .separator(), hide] {
+            item.target = self
+            menu.addItem(item)
+        }
+        iconPanel.hitView.contextMenu = menu
+    }
+
+    /// "−" in the header: shrink the note to the floating icon, right where the button was.
+    private func collapse() {
+        let f = panel.frame, size = IconPanel.size, inset: CGFloat = 4
+        iconPanel.setFrameOrigin(NSPoint(x: f.maxX - size.width - inset, y: f.maxY - size.height - inset))
+        panel.orderOut(nil)
+        iconPanel.orderFrontRegardless()
+        UserDefaults.standard.set(true, forKey: Self.collapsedKey)
+    }
+
     private func showPanel() {
+        // Coming back from the icon: open the note where the icon is now (it may have been dragged).
+        if iconPanel.isVisible {
+            let i = iconPanel.frame, size = panel.frame.size, inset: CGFloat = 4
+            var origin = NSPoint(x: i.maxX + inset - size.width, y: i.maxY + inset - size.height)
+            if let vf = (iconPanel.screen ?? NSScreen.main)?.visibleFrame {   // keep it on screen
+                origin.x = min(max(origin.x, vf.minX), vf.maxX - size.width)
+                origin.y = min(max(origin.y, vf.minY), vf.maxY - size.height)
+            }
+            panel.setFrameOrigin(origin)
+            iconPanel.orderOut(nil)
+        }
+        UserDefaults.standard.set(false, forKey: Self.collapsedKey)
         // An unpinned note lives on one desktop; hiding and re-showing moves it to this one.
         if panel.isVisible && !panel.isOnActiveSpace { panel.orderOut(nil) }
         panel.orderFrontRegardless()
@@ -188,14 +233,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         store.focusRequest += 1
     }
 
+    /// Hide completely, icon included (⌃⌥T or the menu bar brings it back).
     private func hidePanel() {
         panel.orderOut(nil)
+        iconPanel.orderOut(nil)
+        UserDefaults.standard.set(false, forKey: Self.collapsedKey)
     }
 
     private func togglePanel() {
         // Hide only if you're already using the note; otherwise bring it forward
         // (when unpinned it may be sitting behind other windows).
         panel.isVisible && panel.isKeyWindow && panel.isOnActiveSpace ? hidePanel() : showPanel()
+        // (from the collapsed icon, showPanel() opens the note again)
     }
 
     // MARK: - Menu bar
@@ -274,6 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func toggleAction() { togglePanel() }
+    @objc private func hideAction() { hidePanel() }
     @objc private func quickNoteAction() { quickNote() }
     @objc private func clearCompleted() { store.clearCompleted() }
 

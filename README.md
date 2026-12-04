@@ -39,6 +39,7 @@ Requires macOS 13 or later on an Apple silicon Mac.
 | | |
 | --- | --- |
 | Show or hide the note | **⌃⌥T** from anywhere, or click Tackie in the menu bar |
+| Shrink it to a small icon | Click **−** in the header. Click the icon to open the note again, or drag it anywhere |
 | New quick note | **⌃⌥N** from anywhere |
 | Switch tabs | Click **To-do** / **Notes**, or **⌘1** / **⌘2** |
 | Add a to-do or note | Type in the empty row, or press **⌘N** |

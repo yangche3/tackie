@@ -130,31 +130,46 @@ struct CheckRow: View {
     }
 }
 
-// Tackie's app icon: a happy sticky note pinned with a red tack, on peach.
+/// The happy sticky note pinned with a red tack: the heart of the icon.
+struct HappyNote: View {
+    var body: some View {
+        ZStack {
+            StickyNote(size: 560)
+            // face on the note
+            VStack(spacing: 30) {
+                HStack(spacing: 120) {
+                    Capsule().fill(ink).frame(width: 34, height: 58)
+                    Capsule().fill(ink).frame(width: 34, height: 58)
+                }
+                Smile().stroke(ink, style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                    .frame(width: 90, height: 36)
+            }
+            .offset(y: 20)
+            HStack(spacing: 190) {
+                Circle().fill(Color.pink.opacity(0.45)).frame(width: 60)
+                Circle().fill(Color.pink.opacity(0.45)).frame(width: 60)
+            }
+            .offset(y: 80)
+            TackHead(size: 140).offset(y: -265)
+        }
+        .rotationEffect(.degrees(-4))
+    }
+}
+
+// Tackie's app icon: the happy note on a peach tile.
 struct AppIcon: View {
     var body: some View {
         Tile(bg: [Color(red: 1.0, green: 0.93, blue: 0.86), Color(red: 1.0, green: 0.83, blue: 0.74)]) {
-            ZStack {
-                StickyNote(size: 560)
-                // face on the note
-                VStack(spacing: 30) {
-                    HStack(spacing: 120) {
-                        Capsule().fill(ink).frame(width: 34, height: 58)
-                        Capsule().fill(ink).frame(width: 34, height: 58)
-                    }
-                    Smile().stroke(ink, style: StrokeStyle(lineWidth: 16, lineCap: .round))
-                        .frame(width: 90, height: 36)
-                }
-                .offset(y: 20)
-                HStack(spacing: 190) {
-                    Circle().fill(Color.pink.opacity(0.45)).frame(width: 60)
-                    Circle().fill(Color.pink.opacity(0.45)).frame(width: 60)
-                }
-                .offset(y: 80)
-                TackHead(size: 140).offset(y: -265)
-            }
-            .rotationEffect(.degrees(-4))
-            .offset(y: 25)
+            HappyNote().offset(y: 25)
         }
+    }
+}
+
+// The same note with no tile, on a transparent 720 canvas: the collapsed floating icon.
+struct Sticker: View {
+    var body: some View {
+        HappyNote()
+            .offset(y: 30)
+            .frame(width: 720, height: 720)
     }
 }

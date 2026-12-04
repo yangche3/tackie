@@ -179,7 +179,7 @@ struct ContentView: View {
             }
             .buttonStyle(HeaderIconButtonStyle())
             .foregroundStyle(.secondary)
-            .help("Hide (⌃⌥T to bring back)")
+            .help("Collapse to an icon (⌃⌥T hides Tackie completely)")
         }
         .padding(.horizontal, 2)
     }
