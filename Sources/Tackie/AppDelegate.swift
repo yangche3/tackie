@@ -85,7 +85,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         store.$alwaysOnTop
-            .sink { [weak self] onTop in self?.panel.level = onTop ? .floating : .normal }
+            .sink { [weak self] onTop in
+                guard let panel = self?.panel else { return }
+                panel.level = onTop ? .floating : .normal
+                // Pinned: on every desktop and over full-screen apps.
+                // Unpinned: an ordinary window on one desktop. (Any "all desktops" window from a
+                // menu-bar app also shows up over full-screen apps, so it can't keep that.)
+                // showPanel() brings it to whichever desktop you're on.
+                panel.collectionBehavior = onTop ? [.canJoinAllSpaces, .fullScreenAuxiliary]
+                                                 : [.moveToActiveSpace]
+                if panel.isVisible {                  // re-show so the change takes effect now
+                    panel.orderOut(nil)
+                    panel.orderFrontRegardless()
+                }
+            }
             .store(in: &cancellables)
 
         showPanel()
@@ -168,6 +181,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showPanel() {
+        // An unpinned note lives on one desktop; hiding and re-showing moves it to this one.
+        if panel.isVisible && !panel.isOnActiveSpace { panel.orderOut(nil) }
         panel.orderFrontRegardless()
         panel.makeKey()
         store.focusRequest += 1
@@ -180,7 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func togglePanel() {
         // Hide only if you're already using the note; otherwise bring it forward
         // (when unpinned it may be sitting behind other windows).
-        panel.isVisible && panel.isKeyWindow ? hidePanel() : showPanel()
+        panel.isVisible && panel.isKeyWindow && panel.isOnActiveSpace ? hidePanel() : showPanel()
     }
 
     // MARK: - Menu bar

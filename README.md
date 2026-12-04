@@ -18,7 +18,7 @@ The built-in Reminders and Notes apps are great, but they're full windows you ha
 
 ## Features
 
-- **Floats where you can see it.** It stays above other windows on every desktop, including over full-screen apps. Unpin it any time so it behaves like a normal window.
+- **Floats where you can see it.** It stays above other windows on every desktop, including over full-screen apps. Unpin it and it becomes a normal window that stays out of full-screen apps; **⌃⌥T** brings it to whichever desktop you are on.
 - **To-dos, typed in place.** Click the empty row and type; Return adds the item and starts the next one.
 - **Reminders from plain text.** Write "call mom at 5pm" or "pay rent tomorrow 9am" and the reminder is set for you. When it's due, a card pops up with **Done**, **Snooze** and **Tomorrow** buttons.
 - **Quick notes.** Press **⌃⌥N** from any app and start typing. Type "- " or "1. " to start a list. Notes save as you type.
