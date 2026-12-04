@@ -21,7 +21,7 @@ The built-in Reminders and Notes apps are great, but they're full windows you ha
 - **Floats where you can see it.** It stays above other windows on every desktop, including over full-screen apps. Unpin it and it becomes a normal window that stays out of full-screen apps; **⌃⌥T** brings it to whichever desktop you are on.
 - **To-dos, typed in place.** Click the empty row and type; Return adds the item and starts the next one.
 - **Reminders from plain text.** Write "call mom at 5pm" or "pay rent tomorrow 9am" and the reminder is set for you. When it's due, a card pops up with **Done**, **Snooze** and **Tomorrow** buttons.
-- **Quick notes.** Press **⌃⌥N** from any app and start typing. Type "- " or "1. " to start a list. Notes save as you type.
+- **Quick notes.** Press **⌃⌥N** from any app and start typing. Type "- ", "1. " or "a) " to start a list (or **⇧⌘7** / **⇧⌘9**); Tab nests it (• ◦ ▪, 1. a. i.), and numbers stay in order. **⌘F** finds text in a note. Notes save as you type.
 - **Clickable links.** Web addresses and email addresses in to-dos and notes open with a click.
 - **Share anywhere.** Send a note with AirDrop, Mail or Messages, copy it, or save it as a Markdown file.
 - **Make it yours.** Sticky colors or see-through glass, opacity, text size, and fonts, including handwriting styles.

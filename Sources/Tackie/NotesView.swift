@@ -106,9 +106,6 @@ struct NoteRow: View {
 struct NoteEditor: View {
     @ObservedObject var store: Store
     let note: Note
-    @FocusState private var focused: Bool
-    @ViewState private var textView: NSTextView?
-    @ViewState private var listFormatter: NoteListFormatter?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -150,54 +147,14 @@ struct NoteEditor: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
 
-            TextEditor(text: Binding(
-                get: { store.notes.first(where: { $0.id == note.id })?.text ?? "" },
-                set: { store.updateNote(note.id, text: $0) }))
-                .font(store.itemFont())
-                .scrollContentBackground(.hidden)
-                .focused($focused)
+            NoteTextEditor(
+                text: store.notes.first(where: { $0.id == note.id })?.text ?? "",
+                font: store.itemNSFont(),
+                focusRequest: store.focusRequest,
+                onChange: { store.updateNote(note.id, text: $0) })
                 .padding(.horizontal, 8)
                 .padding(.bottom, 6)
         }
-        .onAppear {
-            // Give the panel a moment to become key, put the cursor in the note,
-            // then move it to the end so you keep writing where you left off.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                focused = true
-                DispatchQueue.main.async {
-                    let window = NSApp.windows.first(where: \.isKeyWindow)
-                    if let tv = window?.firstResponder as? NSTextView {
-                        textView = tv
-                        listFormatter = NoteListFormatter(tv)
-                        tv.isAutomaticLinkDetectionEnabled = true    // links typed from now on
-                        Self.markLinks(in: tv)                       // links already in the note
-                        tv.setSelectedRange(NSRange(location: (tv.string as NSString).length, length: 0))
-                        tv.scrollRangeToVisible(tv.selectedRange())
-                    }
-                }
-            }
-        }
-        // Changing the text size restyles the whole note, which drops the link styling.
-        .onDisappear { listFormatter?.stop() }
-        .onChange(of: store.fontSize) { _ in
-            DispatchQueue.main.async { if let textView { Self.markLinks(in: textView) } }
-        }
-        .onChange(of: store.fontStyle) { _ in
-            DispatchQueue.main.async { if let textView { Self.markLinks(in: textView) } }
-        }
-    }
-
-    /// Makes every link in the note clickable. Only styling changes; the text itself is untouched.
-    static func markLinks(in tv: NSTextView) {
-        guard let storage = tv.textStorage else { return }
-        let text = storage.string
-        let matches = (try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue))?
-            .matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)) ?? []
-        storage.beginEditing()
-        for match in matches {
-            if let url = match.url { storage.addAttribute(.link, value: url, range: match.range) }
-        }
-        storage.endEditing()
     }
 }
 
@@ -280,9 +237,9 @@ extension NSSharingService {
 // MARK: - Export
 
 enum NoteExport {
-    /// Note text as Markdown for .md files: "• " bullets become "- ".
+    /// Note text as Markdown for .md files: "• ", "◦ " and "▪ " bullets become "- ".
     static func markdown(_ text: String) -> String {
-        text.replacing(#/(?m)^([ \t]*)• /#) { "\($0.1)- " }
+        text.replacing(#/(?m)^([ \t]*)[•◦▪] /#) { "\($0.1)- " }
     }
 
     static func copy(_ note: Note) {
@@ -360,103 +317,5 @@ enum NoteExport {
             n += 1
         }
         return url
-    }
-}
-
-// MARK: - Lists in notes
-
-/// Notes-app style lists while typing in a note:
-///   "- " or "* " at the start of a line becomes "• ";  "1. " starts a numbered list.
-///   Return continues the list (and ends it on an empty item), Delete after an empty
-///   bullet removes it, Tab / ⇧Tab indent and outdent a list line.
-/// Every change goes through the text view, so it can be undone with ⌘Z.
-final class NoteListFormatter {
-    private weak var textView: NSTextView?
-    private var monitor: Any?
-
-    init(_ textView: NSTextView) {
-        self.textView = textView
-        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, let tv = self.textView,
-                  event.window === tv.window, tv.window?.firstResponder === tv,
-                  !tv.hasMarkedText()                          // not mid-way through IME input
-            else { return event }
-            return self.handle(event, in: tv) ? nil : event
-        }
-    }
-
-    func stop() {
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
-    }
-
-    deinit { stop() }
-
-    /// "\t• ", "  12. " … — indentation, list marker and the space after it.
-    private static let itemPrefix = #/^([ \t]*)(•|-|\*|\d+[.)]) /#
-
-    private func handle(_ event: NSEvent, in tv: NSTextView) -> Bool {
-        let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
-        let sel = tv.selectedRange()
-        guard sel.length == 0 else { return false }
-        let text = tv.string as NSString
-        let lineRange = text.lineRange(for: NSRange(location: sel.location, length: 0))
-        var line = text.substring(with: lineRange)
-        if line.hasSuffix("\n") { line.removeLast() }
-        let lineStart = lineRange.location
-        let beforeCursor = text.substring(with: NSRange(location: lineStart, length: sel.location - lineStart))
-        let match = line.prefixMatch(of: Self.itemPrefix)
-        let prefixLength = match.map { ($0.0.utf16.count) } ?? 0
-
-        switch (event.keyCode, mods) {
-        case (49, []):                                         // Space: "-" → "• "
-            guard beforeCursor.wholeMatch(of: #/[ \t]*[-*]/#) != nil else { return false }
-            replace(NSRange(location: sel.location - 1, length: 1), with: "• ", in: tv)
-            return true
-
-        case (36, []), (76, []):                              // Return
-            guard let match, sel.location >= lineStart + prefixLength else { return false }
-            if line.utf16.count == prefixLength {
-                // Empty item: end the list instead of adding another bullet.
-                replace(NSRange(location: lineStart, length: prefixLength), with: "", in: tv)
-                return true
-            }
-            let indent = String(match.1)
-            var marker = String(match.2)
-            if let n = Int(marker.dropLast()) { marker = "\(n + 1)\(marker.last!)" }
-            replace(sel, with: "\n\(indent)\(marker) ", in: tv)
-            return true
-
-        case (51, []):                                         // Delete right after an empty bullet
-            guard match != nil, sel.location == lineStart + prefixLength,
-                  line.utf16.count == prefixLength else { return false }
-            replace(NSRange(location: lineStart, length: prefixLength), with: "", in: tv)
-            return true
-
-        case (48, []):                                         // Tab: indent the list line
-            guard match != nil else { return false }
-            replace(NSRange(location: lineStart, length: 0), with: "\t", in: tv)
-            tv.setSelectedRange(NSRange(location: sel.location + 1, length: 0))
-            return true
-
-        case (48, [.shift]):                                   // ⇧Tab: outdent it
-            guard match != nil else { return false }
-            let removable = line.hasPrefix("\t") ? 1 : line.prefix(4).prefix(while: { $0 == " " }).count
-            guard removable > 0 else { return true }
-            replace(NSRange(location: lineStart, length: removable), with: "", in: tv)
-            tv.setSelectedRange(NSRange(location: max(lineStart, sel.location - removable), length: 0))
-            return true
-
-        default:
-            return false
-        }
-    }
-
-    /// Edits like typing would: undoable, and SwiftUI hears about the change.
-    private func replace(_ range: NSRange, with string: String, in tv: NSTextView) {
-        guard tv.shouldChangeText(in: range, replacementString: string) else { return }
-        tv.textStorage?.replaceCharacters(in: range, with: string)
-        tv.didChangeText()
-        tv.setSelectedRange(NSRange(location: range.location + (string as NSString).length, length: 0))
     }
 }
